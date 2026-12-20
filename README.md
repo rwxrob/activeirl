@@ -9,7 +9,8 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
                                                          (runs on the OBS machine)
 ```
 
-- `daemon/` is `activeirld`, a Go service that runs next to OBS. It holds the obs-websocket connection and exposes an authenticated WebSocket API at `/ws`. The wire format is in `daemon/internal/protocol`.
+- `cmd/activeirld` is the daemon, a Go service that runs next to OBS. It holds the obs-websocket connection and exposes an authenticated WebSocket API at `/ws`. The wire format is in `internal/protocol`.
+- `cmd/activeirl` is a thin command line client for the same API. Both programs are built with bonzai, in one Go module at the repository root, with all packages under `internal/`.
 - `protocol/` is the contract shared by all clients, with sample messages that the Go tests parse.
 - `android/` is the Kotlin Android app (not yet created). A web or desktop client may come eventually.
 
@@ -21,11 +22,12 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
 ## Running the service
 
 ```sh
-cd daemon
-ACTIVEIRL_TOKEN=secret OBS_PASSWORD=... go run ./cmd/activeirld
+go install ./cmd/activeirld ./cmd/activeirl
+ACTIVEIRL_TOKEN=secret OBS_PASSWORD=... activeirld      # runs "serve"
+ACTIVEIRL_TOKEN=secret activeirl scene list             # from another terminal
 ```
 
-Enable the WebSocket server in OBS (Tools → WebSocket Server Settings, default port 4455). Only expose `activeirld` through a TLS tunnel or reverse proxy, never as plain HTTP on the open internet.
+Enable the WebSocket server in OBS (Tools → WebSocket Server Settings, default port 4455). The daemon only connects out to loopback and only listens on loopback or private home-network addresses, and it refuses any other address.
 
 ## Status
 
