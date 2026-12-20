@@ -23,8 +23,8 @@ import (
 	"github.com/rwxrob/bonzai"
 	"github.com/rwxrob/bonzai/cmds/help"
 	"github.com/rwxrob/bonzai/comp"
+	"github.com/rwxrob/bonzai/term"
 	"github.com/rwxrob/bonzai/vars"
-	"golang.org/x/term"
 )
 
 // Settings keys. They match what the daemon and the command line tool read.
@@ -32,6 +32,9 @@ const (
 	keyOBSAddr     = "OBSWSAddr"
 	keyOBSPassword = "OBSPassword"
 	keyToken       = "Token"
+	// the address the daemon connects to in order to reach OBS: always a literal
+	// loopback address. 0.0.0.0 is a wildcard for listening, not somewhere to
+	// connect to, and netguard refuses it.
 	defaultOBSAddr = "ws://127.0.0.1:4455"
 )
 
@@ -98,14 +101,14 @@ func realEnv() *env {
 }
 
 func readPassword(prompt string) (string, error) {
-	fd := int(os.Stdin.Fd())
-	if !term.IsTerminal(fd) {
+	// bonzai's PromptHide stops the whole program on a bad terminal, so check
+	// first and give a clear message instead
+	if fi, err := os.Stdin.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
 		return "", errors.New("setup needs a terminal to ask for the password")
 	}
-	fmt.Fprint(os.Stdout, prompt)
-	b, err := term.ReadPassword(fd)
+	pw := term.PromptHide("%s", prompt)
 	fmt.Fprintln(os.Stdout)
-	return string(b), err
+	return pw, nil
 }
 
 func reach(obsURL string) error {
