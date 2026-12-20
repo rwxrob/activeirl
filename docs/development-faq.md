@@ -10,7 +10,7 @@ Decided. There are four pieces, and they all talk through the daemon:
 
 - **OBS:** Runs on the streamer's machine, with its WebSocket server (obs-websocket v5) enabled.
 - **`activeirld`:** The Go daemon on the same machine. It connects to OBS and serves the API to the clients.
-- **The Android app:** A client for phones and the tablet console.
+- **The Android app:** A client for phones and tablets, including the second-screen console.
 - **`activeirl`:** A client for the command line, doing everything the app can do.
 
 The clients and the daemon exchange JSON over a WebSocket. The message format is in `protocol/protocol.md`. Remote moderators add one more piece outside our code: the Tailscale client, which forwards their connections to the daemon.
@@ -19,9 +19,9 @@ The clients and the daemon exchange JSON over a WebSocket. The message format is
 
 Decided. The PWA was dropped. One native client means one UI to build and test, no web pages served by a privileged daemon, and no need for a certificate that browsers trust on the home network. The app can use keys held in the Android Keystore. The costs are that moderators need an Android phone, and iPhones and ordinary computers have no client. A web or desktop client may come eventually, and the protocol stays client-agnostic so one could be added. Compose Multiplatform could share code with a desktop client, but nothing is planned.
 
-### Why a tablet instead of a Stream Deck?
+### Why an Android second screen instead of a Stream Deck?
 
-Planned, in `docs/android-console.md`. The streamer works on one monitor and needs a second screen for chat anyway, so an Android tablet running the same app shows chat, a preview, meters and large buttons together. It gives up physical keys and the ability to launch other programs, because the daemon only accepts a fixed list of named commands. Macros are fixed sequences of allowed commands.
+Planned, in `docs/android-console.md`. The streamer works on one monitor and needs a second screen for chat anyway. Any Android device can be that screen, a phone, a tablet or both, running the same app to show chat, a preview, meters and large buttons. It gives up physical keys and the ability to launch other programs, because the daemon only accepts a fixed list of named commands. Macros are fixed sequences of allowed commands.
 
 ### What is the `activeirl` command for?
 
@@ -111,7 +111,7 @@ Decided. Branches are stored as paths, so `feat` and `feat/x` cannot coexist, an
 
 - Whether the daemon supervises SRT ingest or leaves it out of the first version.
 - Encryption on the home network.
-- Which tablet to recommend, and a setup checklist (issue 3).
+- Which devices to recommend for the second screen, and a setup checklist (issue 3).
 - Per-device credentials, signed commands, the command log and rate limits.
 - Event push, the preview, audio meters and restarting OBS from the app.
 - A fake OBS mode for testing without a live stream.
