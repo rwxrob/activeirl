@@ -88,3 +88,9 @@ Reaching the machine:
 - Everything with a screen is dark only, never light: the Android app and any other screen, overlay or page we build.
 - Do not follow the system light or dark setting, and do not add a theme toggle.
 - Android uses `darkColorScheme()` with light status and navigation bar icons. A web page, if one ever exists, sets `color-scheme: dark` and a dark background.
+
+## Rule: Development environment
+
+- Development happens while live: whenever OBS is running, assume it is streaming for real. Never send a command that changes the stream (scene changes, starting or stopping the stream or recording, muting, settings) unless the owner has asked for that exact action. Test against it with read-only commands only (`status`, `scene list`).
+- `activeirld` runs in WSL2 and talks to OBS on the Windows side of the same machine over loopback (`ws://127.0.0.1:4455`), which works because WSL2 uses mirrored networking. The WebSocket server must be enabled in OBS, with a password.
+- The owner enters secrets such as the OBS password into bonzai vars (`activeirld var set OBSPassword ...`). Never read OBS's own configuration files for secrets.
