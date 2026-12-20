@@ -11,7 +11,7 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
 
 - `cmd/activeirld` is the daemon, a Go service that runs next to OBS. It holds the obs-websocket connection and exposes an authenticated WebSocket API at `/ws`. The wire format is in `internal/protocol`.
 - `cmd/activeirl` is a thin command line client for the same API. Both programs are built with bonzai, in one Go module at the repository root, with all packages under `internal/`.
-- `protocol/` is the contract shared by all clients, with sample messages that the Go tests parse.
+- [`protocol/`](protocol/) is the contract shared by all clients, with sample messages that the Go tests parse.
 - `android/` is the Kotlin Android app (Jetpack Compose). For now it is one screen that connects to the daemon and shows raw messages. A web or desktop client may come eventually.
 
 ## Milestone 1

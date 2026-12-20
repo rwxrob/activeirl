@@ -76,4 +76,4 @@ Sometimes the only fix is to press a button: the OBS machine is frozen, the rout
 
 ## Related
 
-The rules these limits come from are in `AGENTS.md` under the remote access, security and client access rules, and the planned command signing is described in `protocol/protocol.md`.
+The rules these limits come from are in [`AGENTS.md`](../AGENTS.md) under the remote access, security and client access rules, and the planned command signing is described in [`protocol/protocol.md`](../protocol/protocol.md).
