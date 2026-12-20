@@ -94,3 +94,9 @@ Reaching the machine:
 - Development happens while live: whenever OBS is running, assume it is streaming for real. Never send a command that changes the stream (scene changes, starting or stopping the stream or recording, muting, settings) unless the owner has asked for that exact action. Test against it with read-only commands only (`status`, `scene list`).
 - `activeirld` runs in WSL2 and talks to OBS on the Windows side of the same machine over loopback (`ws://127.0.0.1:4455`), which works because WSL2 uses mirrored networking. The WebSocket server must be enabled in OBS, with a password.
 - The owner enters secrets such as the OBS password into bonzai vars (`activeirld var set OBSPassword ...`). Never read OBS's own configuration files for secrets.
+
+## Rule: Dependencies
+
+- Keep third-party dependencies to a minimum, since the daemon is privileged. Adding a new one needs the owner's approval, and each must be worth its own dependencies, which count too.
+- The OBS client stays hand-written in `internal/obs`. Do not adopt goobs or any other OBS library.
+- Today the direct dependencies are `coder/websocket` and bonzai.
