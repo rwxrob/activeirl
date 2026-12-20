@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+	<!-- debug builds only: lets the app reach a daemon over plain ws:// -->
+	<base-config cleartextTrafficPermitted="true" />
+</network-security-config>

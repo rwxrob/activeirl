@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# Build the debug app, install it on the running emulator or phone, and start
+# it. Run it from anywhere:
+#
+#   android/run
+#
+# Needs the environment from ~/.config/dot/android-env (the dotfiles repo's
+# install-android-dev writes it); it is loaded here when present. Start the
+# virtual phone first with `phoneemu`.
+
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+
+env=$HOME/.config/dot/android-env
+# shellcheck source=/dev/null
+[[ -r "$env" ]] && source "$env"
+
+if [[ "$(adb devices | grep -c -w device)" -lt 1 ]]; then
+	echo "run: no emulator or phone found; start one with phoneemu" >&2
+	exit 1
+fi
+
+./gradlew installDebug
+# the debug build installs as gg.rwx.activeirl.debug, but the class keeps its name
+adb shell am start -n gg.rwx.activeirl.debug/gg.rwx.activeirl.MainActivity
