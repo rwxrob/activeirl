@@ -11,7 +11,7 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
 
 - `daemon/` is `activeirld`, a Go service that runs next to OBS. It holds the obs-websocket connection and exposes an authenticated WebSocket API at `/ws`. The wire format is in `daemon/internal/protocol`.
 - `protocol/` is the contract shared by all clients, with sample messages that the Go tests parse.
-- `android/` is the Kotlin Android app (not yet created). The PWA will be embedded in the daemon and served at `/admin` (not yet created).
+- `android/` is the Kotlin Android app (not yet created). A web or desktop client may come eventually.
 
 ## Milestone 1
 

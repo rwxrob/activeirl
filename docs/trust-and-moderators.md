@@ -11,7 +11,7 @@ Moderators come in four levels, and each level trusts the person with more than 
 | Level | What they get | What you are trusting them with |
 | - | - | - |
 | 1. Twitch moderator | Moderation in Twitch chat, with no access to ActiveIRL or your home network | Your chat and your community |
-| 2. Stream manager | The Android app or the PWA, limited to stream management commands | Your live stream, and everything visible in the app |
+| 2. Stream manager | The Android app, limited to stream management commands | Your live stream, and everything visible in the app |
 | 3. Network helper | Full Tailscale access to your private network, for fixing problems beyond the app | Your home network |
 | 4. Physical helper | Physical access to your home, the network and the hardware, able to reboot it | Everything in your home, with no software limits |
 
@@ -23,7 +23,7 @@ Their power comes entirely from Twitch: timeouts, bans, and chat commands you ha
 
 ### Level 2: Stream manager
 
-They use the Android app, or the PWA over the home network or Tailscale, to manage the stream through the daemon. Their credentials are limited to stream management:
+They use the Android app, over the home network or Tailscale, to manage the stream through the daemon. Their credentials are limited to stream management:
 
 - see the status of the stream and a preview of what viewers see
 - switch scenes, show and hide sources and mute or unmute inputs
@@ -54,7 +54,7 @@ Sometimes the only fix is to press a button: the OBS machine is frozen, the rout
 
 ## How access is given
 
-- A stream manager reaches the PWA only over the home network or over Tailscale, never through a public address.
+- A stream manager reaches the daemon only over the home network or over Tailscale, never through a public address.
 - Each moderator device has its own credential. You can revoke one device without affecting the others.
 - Pairing uses a short-lived, single-use code. Do not post one in chat or show it on stream.
 - Moving someone up a level is a separate, deliberate decision. Moving them down, or removing them, should take one step.
@@ -76,4 +76,4 @@ Sometimes the only fix is to press a button: the OBS machine is frozen, the rout
 
 ## Related
 
-The rules these limits come from are in `AGENTS.md` under the remote access, security and browser access rules, and the planned command signing is described in `protocol/protocol.md`.
+The rules these limits come from are in `AGENTS.md` under the remote access, security and client access rules, and the planned command signing is described in `protocol/protocol.md`.
