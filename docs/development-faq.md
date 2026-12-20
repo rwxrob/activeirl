@@ -87,6 +87,23 @@ Planned. An `activeirld setup` command, not part of the thin `activeirl` tool, t
 
 One $25 Play Console account covers Play and sideloaded APKs, and Google's developer verification for sideloaded apps applies globally from 2027. The package name `gg.rwx.activeirl` is a guess and is permanent once published.
 
+## Operations
+
+### What does restarting OBS look like when it gets stuck?
+
+Planned. Nothing here is built, and the command is not in the protocol table yet. The restart itself is required by the rules, and the steps below are the intended flow, with proposals marked.
+
+1. **You notice:** The preview on the second screen freezes, the audio meters go flat, or the app reports that OBS has stopped answering.
+2. **Try the gentle things first:** A read-only status check and a scene switch. If neither gets a reply within the timeout, OBS is stuck.
+3. **Tap Restart OBS** in the app. It warns that this ends the stream and asks for a fingerprint or PIN. A moderator never sees this button.
+4. **The daemon does the work:** It asks OBS to exit, waits a few seconds, and ends the process if it is still running. Then it starts OBS again in a way that does not stop at the crash recovery prompt (probably a launch option; the exact one is unverified), and connects to its WebSocket server again.
+5. **The app shows progress:** Stopping, starting, connected, scenes loaded.
+6. **Going live again is a separate tap** (proposed), so a restart never starts a stream by itself.
+7. **From a terminal** it would be something like `activeirl obs restart` (name not decided).
+8. **Every step is logged** with the device that asked for it.
+
+If the daemon itself cannot restart OBS, the next step is a shell on the machine, and then the desktop. The rules say a problem that needs the desktop is a gap to close in the app.
+
 ## Code
 
 ### Why one Go module with everything under `internal/`?
