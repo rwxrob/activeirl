@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# Start Android Studio (made by dev/install-android) without
+# tying up the terminal. Arguments go to the IDE, so a project folder opens it.
+#
+#   studio [project-folder]
+#
+# It loads the Android environment itself, so ~/.config/activeirl/android-env never
+# needs sourcing by hand. The IDE's output goes to ~/.local/state/studio.log.
+
+set -euo pipefail
+
+env=$HOME/.config/activeirl/android-env
+if [[ ! -r "$env" ]]; then
+	echo "studio: $env is missing; run dev/install-android" >&2
+	exit 1
+fi
+# shellcheck source=/dev/null
+source "$env"
+
+ide=$HOME/.local/share/android-studio/bin/studio.sh
+if [[ ! -x "$ide" ]]; then
+	echo "studio: Android Studio is missing; run dev/install-android" >&2
+	exit 1
+fi
+
+log=${XDG_STATE_HOME:-$HOME/.local/state}/studio.log
+mkdir -p "$(dirname "$log")"
+setsid nohup "$ide" "$@" >"$log" 2>&1 &
+echo "studio: starting Android Studio (log: $log)"

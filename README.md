@@ -46,12 +46,12 @@ Not done yet:
 
 ## Android development
 
-Needs the toolchain from the dotfiles repo (`install/ubuntu/install-android-dev`): JDK 21, the Android SDK and a KVM-accelerated emulator.
+The toolchain (JDK 21, the Android SDK and a KVM-accelerated emulator) is set up by a script in this repository.
 
 ```sh
-phoneemu        # start the virtual phone
-android/run     # build, install and start the debug app on it
-studio android  # or open the project in Android Studio
+dev/install-android   # once
+dev/phoneemu          # start the virtual phone
+android/run           # build, install and start the debug app on it
 ```
 
-The debug build installs as `gg.rwx.activeirl.debug`, beside any release build, and may use plain `ws://`. In the emulator `10.0.2.2` is the computer, so the default daemon URL is `ws://10.0.2.2:8750/ws`.
+See [`docs/development.md`](docs/development.md) for the details, including macOS and Windows.

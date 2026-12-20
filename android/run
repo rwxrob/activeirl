@@ -5,19 +5,19 @@
 #
 #   android/run
 #
-# Needs the environment from ~/.config/dot/android-env (the dotfiles repo's
-# install-android-dev writes it); it is loaded here when present. Start the
-# virtual phone first with `phoneemu`.
+# Needs the environment from ~/.config/activeirl/android-env, which
+# dev/install-android writes; it is loaded here when present. Start the virtual
+# phone first with dev/phoneemu. See docs/development.md.
 
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
-env=$HOME/.config/dot/android-env
+env=$HOME/.config/activeirl/android-env
 # shellcheck source=/dev/null
 [[ -r "$env" ]] && source "$env"
 
 if [[ "$(adb devices | grep -c -w device)" -lt 1 ]]; then
-	echo "run: no emulator or phone found; start one with phoneemu" >&2
+	echo "run: no emulator or phone found; start one with dev/phoneemu" >&2
 	exit 1
 fi
 
