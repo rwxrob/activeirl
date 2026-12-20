@@ -16,15 +16,20 @@ go test ./...
 Development is assumed to happen while OBS is live, so be careful what you send it. The rules are in [`AGENTS.md`](../AGENTS.md); in short, test with the read-only commands (`status` and `scene list`) unless you mean to change the stream.
 
 1. In OBS, open Tools, then WebSocket Server Settings, and enable the server with a password. The default port is 4455.
-2. Store your settings yourself, so the secrets never appear in a terminal log or on stream. The two programs keep separate settings, so the token is set in both.
+2. Store your settings yourself, in a bash shell. The two programs keep separate settings, so the token is set in both. The password is typed at a prompt, so it is not echoed on screen and does not end up in your shell history.
 
 ```sh
 t=$(openssl rand -hex 32)
 activeirld var set Token "$t"
 activeirl var set Token "$t"
-activeirld var set OBSPassword '<your OBS WebSocket password>'
+unset t
+read -rsp 'OBS WebSocket password: ' p; echo
+activeirld var set OBSPassword "$p"
+unset p
 activeirld              # runs "serve", in the foreground
 ```
+
+   Keep in mind what this does and does not protect. The history holds only the variable names, never the values. But `var set` takes the value as an argument, so it is visible in the process list for the instant the command runs, to other programs running as you. The settings file itself is plain text that only your user can read. Never type a secret directly into a command line, because that is saved in your history.
 
 3. In another terminal:
 
