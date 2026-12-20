@@ -79,5 +79,6 @@ Reaching the machine:
 ## Rule: Go programs use bonzai
 
 - Both Go programs, `activeirld` (the daemon) and `activeirl` (the command line tool), are built with [bonzai](https://github.com/rwxrob/bonzai), the same framework as nomadirl: a root `*bonzai.Cmd` with subcommands, a hidden `help` command first in every `Cmds` slice, and `comp` completion.
-- `main.go` only builds and runs the root command. Subcommands live in packages under `internal/`.
+- `main.go` only builds and runs the root command. All Go packages, subcommands included, live under `internal/` unless there is a specific reason to export one, so that no other project can depend on our code and we do not end up with external dependencies from other projects.
+- There is one Go module, at the repository root, with `cmd/activeirld`, `cmd/activeirl` and `internal/`, so both programs share the protocol types.
 - Prefer `go install` over `go build`.
