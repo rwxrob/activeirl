@@ -1,6 +1,6 @@
 # Development FAQ
 
-Design questions that came up while building ActiveIRL, and how they were resolved. Each answer says whether it is decided, planned or still open. The rules themselves are in `AGENTS.md`; this page records the reasons.
+Design questions that came up while building ActiveIRL, and how they were resolved. Each answer says whether it is decided, planned or still open. The rules themselves are in [`AGENTS.md`](../AGENTS.md); this page records the reasons.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ Decided. There are four pieces, and they all talk through the daemon:
 - **The Android app:** A client for phones and tablets, including the second-screen console.
 - **`activeirl`:** A client for the command line, doing everything the app can do.
 
-The clients and the daemon exchange JSON over a WebSocket. The message format is in `protocol/protocol.md`. Remote moderators add one more piece outside our code: the Tailscale client, which forwards their connections to the daemon.
+The clients and the daemon exchange JSON over a WebSocket. The message format is in [`protocol/protocol.md`](../protocol/protocol.md). Remote moderators add one more piece outside our code: the Tailscale client, which forwards their connections to the daemon.
 
 ### Why is the app Android only, and what happened to the PWA?
 
@@ -21,7 +21,7 @@ Decided. The PWA was dropped. One native client means one UI to build and test, 
 
 ### Why an Android second screen instead of a Stream Deck?
 
-Planned, in `docs/android-console.md`. The streamer works on one monitor and needs a second screen for chat anyway. Any Android device can be that screen, a phone, a tablet or both, running the same app to show chat, a preview, meters and large buttons. It gives up physical keys and the ability to launch other programs, because the daemon only accepts a fixed list of named commands. Macros are fixed sequences of allowed commands.
+Planned, in [`docs/android-console.md`](android-console.md). The streamer works on one monitor and needs a second screen for chat anyway. Any Android device can be that screen, a phone, a tablet or both, running the same app to show chat, a preview, meters and large buttons. It gives up physical keys and the ability to launch other programs, because the daemon only accepts a fixed list of named commands. Macros are fixed sequences of allowed commands.
 
 ### What is the `activeirl` command for?
 
@@ -54,7 +54,7 @@ Decided against. Both put a privileged daemon's login page on the public interne
 
 ### What can a moderator do?
 
-Decided, in `docs/trust-and-moderators.md`. There are four trust levels: Twitch moderator, stream manager (the app), network helper (full Tailscale access) and physical helper (access to the hardware). Moderator credentials only get stream-management commands and can never restart OBS or change its settings. Levels 3 and 4 are not limited by the software at all.
+Decided, in [`docs/trust-and-moderators.md`](trust-and-moderators.md). There are four trust levels: Twitch moderator, stream manager (the app), network helper (full Tailscale access) and physical helper (access to the hardware). Moderator credentials only get stream-management commands and can never restart OBS or change its settings. Levels 3 and 4 are not limited by the software at all.
 
 ### Why sign every command?
 

@@ -45,7 +45,7 @@ The app is dark only. Buttons are large, give haptic feedback and put risky acti
 
 ## Trust
 
-These are the streamer's own devices with the owner's credential. Because they sit out in the room, dangerous actions such as restarting OBS ask for a fingerprint or PIN even on the owner's devices. A lost or stolen device is revoked like any other. See `docs/trust-and-moderators.md` for how this differs from moderator access.
+These are the streamer's own devices with the owner's credential. Because they sit out in the room, dangerous actions such as restarting OBS ask for a fingerprint or PIN even on the owner's devices. A lost or stolen device is revoked like any other. See [`docs/trust-and-moderators.md`](trust-and-moderators.md) for how this differs from moderator access.
 
 ## Compared with a Stream Deck
 
