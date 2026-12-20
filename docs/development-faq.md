@@ -37,6 +37,13 @@ Decided and built. Every loopback and private home-network address the machine h
 
 ## Remote access and trust
 
+### Does the Android client have to work away from home?
+
+Decided, and fundamental. The streamer is usually outside the home while streaming, so the app has to work from anywhere, and moderators need it from wherever they are. Tailscale is the assumed way to provide that. Two things follow from it:
+
+- **The streamer's phone runs Tailscale too.** Android allows one VPN at a time, so this must be tested alongside whatever streaming or bonding app is used on that phone. If they conflict, the answer is another private route, never giving up outside access. This is still open.
+- **The app has to cope with changing networks.** Moving between cellular and Wi-Fi, losing signal and coming back should reconnect on its own, and the app should say clearly when it is disconnected.
+
 ### How do people reach it from outside the home?
 
 Decided. Over Tailscale only. The daemon is never published on a public URL or through a public tunnel. The Tailscale client is a separate process that forwards to the daemon over loopback (for example with `tailscale serve`), so the daemon never listens on the Tailscale address itself.
