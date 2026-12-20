@@ -34,7 +34,7 @@ Never commit tokens, passwords, config files or databases.
 
 An IRL streamer must always be able to fix a serious failure while away from home. Access comes in three levels, and each level exists so the next one is rarely needed.
 
-1. **The Android app (and PWA) through `activeirld`, for everything about the live stream.**
+1. **The Android app through `activeirld`, for everything about the live stream.**
    - This includes seeing OBS (a live preview of the program output and audio levels, not just status), managing it (scenes, sources, outputs, settings) and restarting it, all the way to a full restart of OBS itself.
    - The daemon runs with the permissions needed to stop, start and supervise OBS, and it keeps running when OBS crashes or hangs.
    - Restarting OBS during a live stream is allowed because it is what you do when OBS is broken. It asks for explicit confirmation first, since it ends the stream.
@@ -46,7 +46,7 @@ Reaching the machine:
 
 - Prefer a private network (Tailscale or WireGuard) for levels 2 and 3 over public URLs.
 - Keep a second independent route in case one provider is down, and a way to power-cycle or wake the machine.
-- The app and the PWA never depend on level 2 or 3 being open.
+- The app never depends on level 2 or 3 being open.
 
 ## Rule: Security of the daemon
 
@@ -54,8 +54,8 @@ Reaching the machine:
 
 - The API is a fixed list of named commands. Never add a way to run arbitrary commands, read or write arbitrary files, or pass arbitrary requests through to OBS.
 - Use the least privilege that works. Run as the normal user unless a step truly needs admin, and put any such step in a small separate helper with its own narrow interface, so the network-facing code never holds admin rights.
-- Any computer on the home network must be able to reach the daemon through the PWA or the Android app. Being on the home network grants nothing by itself: every device still authenticates with its own credential.
-- From outside the home, reach it only over the private network (Tailscale). Never publish the daemon or the PWA on a public URL or a public tunnel.
+- The Android app on the home network must be able to reach the daemon. Being on the home network grants nothing by itself: every device still authenticates with its own credential.
+- From outside the home, reach it only over the private network (Tailscale). Never publish the daemon on a public URL or a public tunnel.
 - Give every paired device its own revocable credential, not one shared token. Pairing codes are short-lived and single-use.
 - Keep layers independent: a tunnel or VPN account being compromised must not by itself allow commands to run.
 - Log every command with its device, rate limit and lock out failed attempts, and require explicit confirmation for destructive actions.
@@ -64,11 +64,21 @@ Reaching the machine:
 - Hard requirement, inbound: it listens only on loopback and on the machine's private home-network addresses (RFC 1918 and IPv6 unique local or link-local). It never binds a public address or a wildcard (`0.0.0.0` or `::`), and it refuses a configuration that does.
 - Enforce both in code with one network package (literal IPs only, rejecting disallowed addresses) with a test, and with operating system firewall rules that block the daemon's outbound traffic except loopback and its inbound traffic except from the home network.
 
-## Rule: Browser access
+## Rule: Client access
 
-- The PWA is never published to the internet: no public URL and no public tunnel. It is reachable only from the home network and over the private network (Tailscale). A moderator who needs it is given access to the private network, limited by access rules to the daemon's HTTPS port on the OBS machine and nothing else.
-- The PWA is always served over HTTPS, on the home network too, because it needs a secure context (installing it, the service worker, geolocation and Web Crypto). Plain HTTP is never offered.
-- The certificate must be trusted by browsers with no manual steps, on an iPhone too.
-- Getting and renewing certificates happens in a separate unprivileged process, never in the daemon, which only reads the certificate and key files.
+- The clients are the Android app and the `activeirl` command line tool. A web or desktop client may come eventually; nothing is built for one now, and the protocol stays client-agnostic so one could be added.
+- The daemon serves only its API, never web pages.
+- Everything the Android app can do must also be doable with the `activeirl` command. It is a lightweight command line tool that only turns arguments into API commands, sends them to the daemon and prints the replies. It has no logic of its own, never talks to OBS or the system directly, and has no privileges beyond what the API grants.
+- The command line tool is a paired device like any other: its own credential, role, signed commands and entries in the command log. Running it on the OBS machine over loopback earns no special trust, so a local process cannot control OBS just by being local.
+- When a command is added to the API, it gets a matching subcommand in the same change. The command table in `protocol/protocol.md` is the source of truth for both clients.
+- A moderator who needs the app away from home is given access to the private network (Tailscale), limited by access rules to the daemon's port on the OBS machine and nothing else.
+- Getting and renewing any certificate happens in a separate unprivileged process, never in the daemon, which only reads the certificate and key files.
 - Credentials have roles. A moderator device gets stream-management commands only (scenes, sources, mute and similar), never restarting OBS, changing OBS settings or anything that leads to a shell or the desktop. Those stay with the owner's devices.
-- Defense in depth: every command is signed by the device's own key (a non-extractable Web Crypto key in the PWA, an Android Keystore key in the app) with a nonce and timestamp, and the daemon verifies the signature and rejects replays. A mistake in the private network's access rules or a compromised account there then cannot by itself run commands.
+- Defense in depth: every command is signed by the device's own private key (an Android Keystore key in the app, a key file readable only by its owner for the command line tool) with a nonce and timestamp, and the daemon verifies the signature and rejects replays. A mistake in the private network's access rules or a compromised account there then cannot by itself run commands.
+
+## Rule: Go programs use bonzai
+
+- Both Go programs, `activeirld` (the daemon) and `activeirl` (the command line tool), are built with [bonzai](https://github.com/rwxrob/bonzai), the same framework as nomadirl: a root `*bonzai.Cmd` with subcommands, a hidden `help` command first in every `Cmds` slice, and `comp` completion.
+- `main.go` only builds and runs the root command. All Go packages, subcommands included, live under `internal/` unless there is a specific reason to export one, so that no other project can depend on our code and we do not end up with external dependencies from other projects.
+- There is one Go module, at the repository root, with `cmd/activeirld`, `cmd/activeirl` and `internal/`, so both programs share the protocol types.
+- Prefer `go install` over `go build`.
