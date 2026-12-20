@@ -12,7 +12,7 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
 - `cmd/activeirld` is the daemon, a Go service that runs next to OBS. It holds the obs-websocket connection and exposes an authenticated WebSocket API at `/ws`. The wire format is in `internal/protocol`.
 - `cmd/activeirl` is a thin command line client for the same API. Both programs are built with bonzai, in one Go module at the repository root, with all packages under `internal/`.
 - `protocol/` is the contract shared by all clients, with sample messages that the Go tests parse.
-- `android/` is the Kotlin Android app (not yet created). A web or desktop client may come eventually.
+- `android/` is the Kotlin Android app (Jetpack Compose). For now it is one screen that connects to the daemon and shows raw messages. A web or desktop client may come eventually.
 
 ## Milestone 1
 
@@ -43,3 +43,15 @@ Not done yet:
 - Chat and alerts.
 - Running as an admin or system service.
 - The Android app.
+
+## Android development
+
+Needs the toolchain from the dotfiles repo (`install/ubuntu/install-android-dev`): JDK 21, the Android SDK and a KVM-accelerated emulator.
+
+```sh
+phoneemu        # start the virtual phone
+android/run     # build, install and start the debug app on it
+studio android  # or open the project in Android Studio
+```
+
+The debug build installs as `gg.rwx.activeirl.debug`, beside any release build, and may use plain `ws://`. In the emulator `10.0.2.2` is the computer, so the default daemon URL is `ws://10.0.2.2:8750/ws`.
