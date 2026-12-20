@@ -1,6 +1,6 @@
 # ActiveIRL protocol
 
-This is the contract between `activeirld` and its clients (currently the Android app). The Go types live in `daemon/internal/protocol`. Every message type has a sample in `examples/`, and the Go test parses all of them.
+This is the contract between `activeirld` and its clients (the Android app and the `activeirl` command line tool). The Go types live in `internal/protocol`. Every message type has a sample in `examples/`, and the Go test parses all of them.
 
 ## Transport
 

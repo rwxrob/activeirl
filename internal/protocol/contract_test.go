@@ -10,7 +10,7 @@ import (
 // TestExamples parses every shared example in /protocol/examples so the
 // Go types stay in step with the contract the Android app uses.
 func TestExamples(t *testing.T) {
-	files, err := filepath.Glob("../../../protocol/examples/*.json")
+	files, err := filepath.Glob("../../protocol/examples/*.json")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no examples found: %v", err)
 	}
