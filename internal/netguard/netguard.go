@@ -69,3 +69,57 @@ func hostIP(addr string) (netip.Addr, error) {
 	}
 	return ip, nil
 }
+
+// PrivateAddrs returns the loopback and private addresses among addrs
+// (RFC 1918 and IPv6 unique local). Public, link-local and wildcard addresses
+// are left out.
+func PrivateAddrs(addrs []net.Addr) []netip.Addr {
+	var out []netip.Addr
+	for _, a := range addrs {
+		var raw net.IP
+		switch v := a.(type) {
+		case *net.IPNet:
+			raw = v.IP
+		case *net.IPAddr:
+			raw = v.IP
+		}
+		ip, ok := netip.AddrFromSlice(raw)
+		if !ok {
+			continue
+		}
+		ip = ip.Unmap()
+		if ip.IsLoopback() || ip.IsPrivate() {
+			out = append(out, ip)
+		}
+	}
+	return out
+}
+
+// ResolveListen turns a listen setting into the addresses to listen on. The
+// setting is either a single host:port (checked by CheckListen) or
+// "private:PORT", which means every loopback and private address this machine
+// has right now. A wildcard is never produced.
+func ResolveListen(spec string) ([]string, error) {
+	host, port, err := net.SplitHostPort(spec)
+	if err != nil || host != "private" {
+		if err := CheckListen(spec); err != nil {
+			return nil, err
+		}
+		return []string{spec}, nil
+	}
+	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+		return nil, fmt.Errorf("netguard: bad port in %q", spec)
+	}
+	all, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil, fmt.Errorf("netguard: listing addresses: %w", err)
+	}
+	var out []string
+	for _, ip := range PrivateAddrs(all) {
+		out = append(out, net.JoinHostPort(ip.String(), port))
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("netguard: this machine has no loopback or private address")
+	}
+	return out, nil
+}
