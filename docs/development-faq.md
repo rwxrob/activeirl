@@ -6,7 +6,14 @@ Design questions that came up while building ActiveIRL, and how they were resolv
 
 ### What are the pieces?
 
-Decided. A Go daemon (`activeirld`) runs on the OBS machine and talks to OBS over obs-websocket v5. Clients talk to the daemon over a WebSocket carrying JSON: the Android app and the `activeirl` command line tool. The message format is in `protocol/protocol.md`.
+Decided. There are four pieces, and they all talk through the daemon:
+
+- **OBS:** Runs on the streamer's machine, with its WebSocket server (obs-websocket v5) enabled.
+- **`activeirld`:** The Go daemon on the same machine. It connects to OBS and serves the API to the clients.
+- **The Android app:** A client for phones and the tablet console.
+- **`activeirl`:** A client for the command line, doing everything the app can do.
+
+The clients and the daemon exchange JSON over a WebSocket. The message format is in `protocol/protocol.md`. Remote moderators add one more piece outside our code: the Tailscale client, which forwards their connections to the daemon.
 
 ### Why is the app Android only, and what happened to the PWA?
 
