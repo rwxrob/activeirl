@@ -66,6 +66,7 @@ Reaching the machine:
 
 ## Rule: Client access
 
+- Fundamental requirement: the Android client must work from outside the home, both for the streamer, who is usually away from home while streaming, and for moderators. Tailscale is the assumed way to provide that access. If it cannot work for a streamer's phone, the answer is another private route, never dropping outside access.
 - The clients are the Android app and the `activeirl` command line tool. A web or desktop client may come eventually; nothing is built for one now, and the protocol stays client-agnostic so one could be added.
 - The daemon serves only its API, never web pages.
 - Everything the Android app can do must also be doable with the `activeirl` command. It is a lightweight command line tool that only turns arguments into API commands, sends them to the daemon and prints the replies. It has no logic of its own, never talks to OBS or the system directly, and has no privileges beyond what the API grants.
