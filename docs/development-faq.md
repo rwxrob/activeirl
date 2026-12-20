@@ -1,0 +1,110 @@
+# Development FAQ
+
+Design questions that came up while building ActiveIRL, and how they were resolved. Each answer says whether it is decided, planned or still open. The rules themselves are in `AGENTS.md`; this page records the reasons.
+
+## Architecture
+
+### What are the pieces?
+
+Decided. A Go daemon (`activeirld`) runs on the OBS machine and talks to OBS over obs-websocket v5. Clients talk to the daemon over a WebSocket carrying JSON: the Android app and the `activeirl` command line tool. The message format is in `protocol/protocol.md`.
+
+### Why is the app Android only, and what happened to the PWA?
+
+Decided. The PWA was dropped. One native client means one UI to build and test, no web pages served by a privileged daemon, and no need for a certificate that browsers trust on the home network. The app can use keys held in the Android Keystore. The costs are that moderators need an Android phone, and iPhones and ordinary computers have no client. A web or desktop client may come eventually, and the protocol stays client-agnostic so one could be added. Compose Multiplatform could share code with a desktop client, but nothing is planned.
+
+### Why a tablet instead of a Stream Deck?
+
+Planned, in `docs/android-console.md`. The streamer works on one monitor and needs a second screen for chat anyway, so an Android tablet running the same app shows chat, a preview, meters and large buttons together. It gives up physical keys and the ability to launch other programs, because the daemon only accepts a fixed list of named commands. Macros are fixed sequences of allowed commands.
+
+### What is the `activeirl` command for?
+
+Decided. Everything the app can do must also be doable from a terminal. It is a thin client that turns arguments into API commands and prints the replies, with no logic of its own. It is a paired device like any other and earns no special trust for running on the OBS machine.
+
+### Why does the daemon get no internet access?
+
+Decided. It runs with high privileges, so it only connects out to loopback, where OBS is. Anything that needs the internet runs in a separate unprivileged process or in the phone app. That is why the tablet reads Twitch chat itself instead of asking the daemon.
+
+### What can the daemon listen on?
+
+Decided and built. Every loopback and private home-network address the machine has, found at startup and checked again every 30 seconds. Never a wildcard and never a public address. `netguard` enforces it with tests.
+
+## Remote access and trust
+
+### How do people reach it from outside the home?
+
+Decided. Over Tailscale only. The daemon is never published on a public URL or through a public tunnel. The Tailscale client is a separate process that forwards to the daemon over loopback (for example with `tailscale serve`), so the daemon never listens on the Tailscale address itself.
+
+### Why not a Cloudflare tunnel or a nip.io name like Nomad IRL?
+
+Decided against. Both put a privileged daemon's login page on the public internet, and a tunnel provider can read the traffic it carries. Nomad IRL's direct HTTPS mode would also mean the daemon opens public ports and talks to Let's Encrypt, which breaks the network rules.
+
+### What can a moderator do?
+
+Decided, in `docs/trust-and-moderators.md`. There are four trust levels: Twitch moderator, stream manager (the app), network helper (full Tailscale access) and physical helper (access to the hardware). Moderator credentials only get stream-management commands and can never restart OBS or change its settings. Levels 3 and 4 are not limited by the software at all.
+
+### Why sign every command?
+
+Planned. As defense in depth, so that a mistake in the private network's access rules or a compromised account there cannot by itself run commands. Each device has its own key (Android Keystore in the app, a key file for the command line tool).
+
+### Is the token per device yet?
+
+Not yet. The app and the command line tool use one shared bearer token for now. Per-device credentials with revocation are required by the rules and not built.
+
+### What about encryption on the home network?
+
+Open. The daemon serves plain WebSocket. Over Tailscale the traffic is encrypted by Tailscale, but on the home network it is cleartext. Pinned TLS between the app and the daemon is an option, and a native app can do it without a certificate from a public authority.
+
+## Platform and development
+
+### Do streamers need WSL2?
+
+Decided: no. WSL2 is a convenience for development. The daemon must run natively on Windows. Both programs build for Windows and macOS. WSL2 would need mirrored networking for loopback to reach OBS, makes restarting OBS awkward, and adds another operating system under a privileged daemon.
+
+### How is development done?
+
+Decided. `activeirld` runs in WSL2 and talks to OBS on the Windows side over loopback, with development always treated as live: only read-only commands (`status`, `scene list`) are sent to OBS unless the owner asks for a specific change. The owner enters secrets into bonzai vars, and nobody reads OBS's own configuration for them.
+
+### How do I try the Android app without the store?
+
+Decided. The Android toolchain and a KVM-accelerated emulator are installed by `install/ubuntu/install-android-dev` in the dotfiles repo. `phoneemu` starts the virtual phone, `studio` starts Android Studio, and `android/run` builds, installs and starts the debug app. In the emulator `10.0.2.2` is the computer. The debug build installs as `gg.rwx.activeirl.debug` beside any release build, and only the debug build may use plain `ws://`.
+
+### What are `.gradle`, `build` and `local.properties`?
+
+Generated files that are never committed. `.gradle` and `build` are caches and output that Gradle rebuilds. `local.properties` holds the SDK path, and the build needs either it or the `ANDROID_HOME` environment variable. The wrapper (`gradlew`, `gradle/wrapper`) and the `*.gradle.kts` files are the project and are committed.
+
+### How will a non-technical streamer set it up?
+
+Planned. An `activeirld setup` command, not part of the thin `activeirl` tool, that checks OBS, takes the OBS password with hidden input, makes the token, runs a read-only self-test and can be run again safely. It needs a shared settings file for the two programs first, because each keeps its own today. Autostart and firewall rules need admin rights and would be separate steps.
+
+### What does the Android app distribution cost?
+
+One $25 Play Console account covers Play and sideloaded APKs, and Google's developer verification for sideloaded apps applies globally from 2027. The package name `gg.rwx.activeirl` is a guess and is permanent once published.
+
+## Code
+
+### Why one Go module with everything under `internal/`?
+
+Decided. The daemon and the command line tool share the protocol types, and a single module at the root allows that. Keeping packages under `internal/` stops other projects from depending on our code, so we do not collect external dependencies from them.
+
+### Why bonzai?
+
+Decided. Both programs use bonzai like Nomad IRL: a root command with subcommands, a hidden `help` command and completion.
+
+### Why is the OBS client hand-written and why not goobs?
+
+Decided. The client is under 200 lines and covers what we need. goobs would add six direct dependencies to a privileged daemon, including a second WebSocket library, and its typed API would make it too easy to add requests casually. New dependencies need the owner's approval.
+
+## Process
+
+### Why no slashes in branch names, and why squash only?
+
+Decided. Branches are stored as paths, so `feat` and `feat/x` cannot coexist, and slashes complicate names elsewhere. Every change goes through a pull request and `main` is protected. The repository allows squash merging only, with the pull request title as the commit title.
+
+### What is still open?
+
+- Whether the daemon supervises SRT ingest or leaves it out of the first version.
+- Encryption on the home network.
+- Which tablet to recommend, and a setup checklist (issue 3).
+- Per-device credentials, signed commands, the command log and rate limits.
+- Event push, the preview, audio meters and restarting OBS from the app.
+- A fake OBS mode for testing without a live stream.
