@@ -23,7 +23,7 @@ func send(cmdType string, data any) error {
 	url := vars.Fetch("ACTIVEIRL_URL", "URL", "ws://127.0.0.1:8750/ws")
 	token := vars.Fetch("ACTIVEIRL_TOKEN", "Token", "")
 	if token == "" {
-		return fmt.Errorf("no token: set ACTIVEIRL_TOKEN or the Token var")
+		return fmt.Errorf("no token: run \"activeirld setup\" first")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

@@ -88,7 +88,7 @@ Generated files that are never committed. `.gradle` and `build` are caches and o
 
 ### How will a non-technical streamer set it up?
 
-Planned. An `activeirld setup` command, not part of the thin `activeirl` tool, that checks OBS, takes the OBS password with hidden input, makes the token, runs a read-only self-test and can be run again safely. It needs a shared settings file for the two programs first, because each keeps its own today. Autostart and firewall rules need admin rights and would be separate steps.
+Built. `activeirld setup`, in the daemon and not in the thin `activeirl` tool, checks that OBS is listening, takes the OBS password with hidden input, tests it with a read-only request, makes the token and saves both in a settings file that the daemon and the `activeirl` command share. It never prints a secret or passes one as a command line argument, never changes the stream, and can be run again safely. `activeirld setup token` shows the token for pairing a device after asking whether the screen is private, and `activeirld setup rotate` replaces it. Still to do: autostart and firewall rules (they need admin rights and would be separate steps), pairing with a QR code once per-device credentials exist, and offering to read the password from OBS's own settings if the owner agrees.
 
 ### What does the Android app distribution cost?
 
