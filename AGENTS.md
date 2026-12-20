@@ -75,3 +75,9 @@ Reaching the machine:
 - Getting and renewing any certificate happens in a separate unprivileged process, never in the daemon, which only reads the certificate and key files.
 - Credentials have roles. A moderator device gets stream-management commands only (scenes, sources, mute and similar), never restarting OBS, changing OBS settings or anything that leads to a shell or the desktop. Those stay with the owner's devices.
 - Defense in depth: every command is signed by the device's own private key (an Android Keystore key in the app, a key file readable only by its owner for the command line tool) with a nonce and timestamp, and the daemon verifies the signature and rejects replays. A mistake in the private network's access rules or a compromised account there then cannot by itself run commands.
+
+## Rule: Go programs use bonzai
+
+- Both Go programs, `activeirld` (the daemon) and `activeirl` (the command line tool), are built with [bonzai](https://github.com/rwxrob/bonzai), the same framework as nomadirl: a root `*bonzai.Cmd` with subcommands, a hidden `help` command first in every `Cmds` slice, and `comp` completion.
+- `main.go` only builds and runs the root command. Subcommands live in packages under `internal/`.
+- Prefer `go install` over `go build`.
