@@ -29,6 +29,7 @@ Never commit tokens, passwords, config files or databases.
 - No underscores or spaces in filenames. Use hyphens.
 - No extensions on executable scripts.
 - Single-line paragraphs in markdown, sentence case for titles.
+- When a document refers to another document in this repository, link to it with a path relative to the current document, for example `[the FAQ](docs/development-faq.md)` from the root and `[the rules](../AGENTS.md)` from `docs/`. Never write a bare path or an absolute URL for it.
 
 ## Rule: Remote access to the OBS machine
 
@@ -71,7 +72,7 @@ Reaching the machine:
 - The daemon serves only its API, never web pages.
 - Everything the Android app can do must also be doable with the `activeirl` command. It is a lightweight command line tool that only turns arguments into API commands, sends them to the daemon and prints the replies. It has no logic of its own, never talks to OBS or the system directly, and has no privileges beyond what the API grants.
 - The command line tool is a paired device like any other: its own credential, role, signed commands and entries in the command log. Running it on the OBS machine over loopback earns no special trust, so a local process cannot control OBS just by being local.
-- When a command is added to the API, it gets a matching subcommand in the same change. The command table in `protocol/protocol.md` is the source of truth for both clients.
+- When a command is added to the API, it gets a matching subcommand in the same change. The command table in [`protocol/protocol.md`](protocol/protocol.md) is the source of truth for both clients.
 - Moderators who need the app away from home are assumed to use Tailscale. The Tailscale client is a separate process that forwards their connections to the daemon over loopback (for example with `tailscale serve`), so the daemon never listens on the Tailscale address itself. Access rules limit a moderator to the daemon's port on the OBS machine and nothing else.
 - Getting and renewing any certificate happens in a separate unprivileged process, never in the daemon, which only reads the certificate and key files.
 - Credentials have roles. A moderator device gets stream-management commands only (scenes, sources, mute and similar), never restarting OBS, changing OBS settings or anything that leads to a shell or the desktop. Those stay with the owner's devices.
