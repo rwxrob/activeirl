@@ -31,7 +31,8 @@ var Cmd = &bonzai.Cmd{
 	NoArgs: true,
 	Long: `
 Connects to OBS (obs-websocket v5) and serves the app-facing WebSocket
-API at /ws. Settings are bonzai vars (see "activeirld var"), each with an
+API at /ws. Run "activeirld setup" first. Settings are bonzai vars, shared with the
+activeirl command (see "activeirl var"), each with an
 environment variable that overrides it:
 
     Listen       ACTIVEIRL_LISTEN   where to listen        (private:8750)
@@ -53,7 +54,7 @@ func run() error {
 	password := vars.Fetch("OBS_PASSWORD", "OBSPassword", "")
 
 	if token == "" {
-		return fmt.Errorf("no token: set ACTIVEIRL_TOKEN or the Token var")
+		return fmt.Errorf("no token: run \"activeirld setup\" first")
 	}
 	if _, err := netguard.ResolveListen(listen); err != nil {
 		return err

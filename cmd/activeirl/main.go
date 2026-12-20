@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/rwxrob/activeirl/internal/ctl"
+	_ "github.com/rwxrob/activeirl/internal/settings" // shared settings file
 	"github.com/rwxrob/bonzai"
 	"github.com/rwxrob/bonzai/cmds/help"
 	"github.com/rwxrob/bonzai/comp"

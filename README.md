@@ -23,11 +23,12 @@ Android app (Kotlin)  --WebSocket/JSON, bearer token-->  activeirld (Go)  --obs-
 
 ```sh
 go install ./cmd/activeirld ./cmd/activeirl
-ACTIVEIRL_TOKEN=secret OBS_PASSWORD=... activeirld      # runs "serve"
-ACTIVEIRL_TOKEN=secret activeirl scene list             # from another terminal
+activeirld setup        # once: connects to OBS and stores the settings
+activeirld              # runs "serve"
+activeirl scene list    # from another terminal
 ```
 
-Enable the WebSocket server in OBS (Tools → WebSocket Server Settings, default port 4455). The daemon only connects out to loopback and only listens on loopback or private home-network addresses, and it refuses any other address.
+Enable the WebSocket server in OBS first (Tools → WebSocket Server Settings, default port 4455); setup asks for its password. The daemon only connects out to loopback and only listens on loopback or private home-network addresses, and it refuses any other address. See [`docs/development.md`](docs/development.md).
 
 ## Status
 
