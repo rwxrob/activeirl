@@ -66,9 +66,12 @@ Reaching the machine:
 
 ## Rule: Client access
 
-- The Android app is the only client. A web or desktop client may come eventually; nothing is built for one now, and the protocol stays client-agnostic so one could be added.
+- The clients are the Android app and the `activeirl` command line tool. A web or desktop client may come eventually; nothing is built for one now, and the protocol stays client-agnostic so one could be added.
 - The daemon serves only its API, never web pages.
+- Everything the Android app can do must also be doable with the `activeirl` command. It is a lightweight command line tool that only turns arguments into API commands, sends them to the daemon and prints the replies. It has no logic of its own, never talks to OBS or the system directly, and has no privileges beyond what the API grants.
+- The command line tool is a paired device like any other: its own credential, role, signed commands and entries in the command log. Running it on the OBS machine over loopback earns no special trust, so a local process cannot control OBS just by being local.
+- When a command is added to the API, it gets a matching subcommand in the same change. The command table in `protocol/protocol.md` is the source of truth for both clients.
 - A moderator who needs the app away from home is given access to the private network (Tailscale), limited by access rules to the daemon's port on the OBS machine and nothing else.
 - Getting and renewing any certificate happens in a separate unprivileged process, never in the daemon, which only reads the certificate and key files.
 - Credentials have roles. A moderator device gets stream-management commands only (scenes, sources, mute and similar), never restarting OBS, changing OBS settings or anything that leads to a shell or the desktop. Those stay with the owner's devices.
-- Defense in depth: every command is signed by the device's own Android Keystore key with a nonce and timestamp, and the daemon verifies the signature and rejects replays. A mistake in the private network's access rules or a compromised account there then cannot by itself run commands.
+- Defense in depth: every command is signed by the device's own private key (an Android Keystore key in the app, a key file readable only by its owner for the command line tool) with a nonce and timestamp, and the daemon verifies the signature and rejects replays. A mistake in the private network's access rules or a compromised account there then cannot by itself run commands.

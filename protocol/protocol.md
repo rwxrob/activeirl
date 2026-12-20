@@ -35,5 +35,9 @@ A protocol version in the handshake is planned so clients can detect a mismatche
 
 The daemon is reached only from the home network and over the private network (Tailscale), never through a public URL. Every command is still signed by the sending device, as defense in depth: a mistake in the private network's access rules, or a compromised account there, must not by itself run commands. This is a design note; none of it is implemented yet.
 
-- Each paired device has its own key pair. The Android app uses an Android Keystore key. The daemon stores only the public key of each device.
+- Each paired device has its own key pair. The Android app uses an Android Keystore key, and the command line tool uses a key file readable only by its owner. The daemon stores only the public key of each device.
 - A signed command carries the device ID, a nonce and a timestamp. The daemon verifies the signature over the whole message, rejects a nonce it has already seen and a timestamp outside a short window, and then checks the device's role against the command.
+
+## Command line client
+
+The `activeirl` command is a thin client for the same API the Android app uses, so anything the app can do can be scripted or done from a terminal. It only turns arguments into the commands in the table above, sends them over the WebSocket and prints the replies. It has no logic of its own and no access to OBS or the system except through the daemon. It is a paired device like any other, with its own credential, role and signed commands, and the daemon gives it no special trust for connecting over loopback. This is a design note; the command line tool does not exist yet.
