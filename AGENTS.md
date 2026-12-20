@@ -82,3 +82,9 @@ Reaching the machine:
 - `main.go` only builds and runs the root command. All Go packages, subcommands included, live under `internal/` unless there is a specific reason to export one, so that no other project can depend on our code and we do not end up with external dependencies from other projects.
 - There is one Go module, at the repository root, with `cmd/activeirld`, `cmd/activeirl` and `internal/`, so both programs share the protocol types.
 - Prefer `go install` over `go build`.
+
+## Rule: Dark mode only
+
+- Everything with a screen is dark only, never light: the Android app and any other screen, overlay or page we build.
+- Do not follow the system light or dark setting, and do not add a theme toggle.
+- Android uses `darkColorScheme()` with light status and navigation bar icons. A web page, if one ever exists, sets `color-scheme: dark` and a dark background.

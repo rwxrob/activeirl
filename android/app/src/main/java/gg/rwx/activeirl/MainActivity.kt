@@ -2,7 +2,9 @@ package gg.rwx.activeirl
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,8 +37,10 @@ import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		// always dark, never following the system setting
+		enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(0), navigationBarStyle = SystemBarStyle.dark(0))
 		setContent {
-			MaterialTheme {
+			MaterialTheme(colorScheme = darkColorScheme()) {
 				Surface(Modifier.fillMaxSize()) { ConnectScreen() }
 			}
 		}
@@ -69,6 +74,6 @@ fun ConnectScreen() {
 	}
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun ConnectScreenPreview() = MaterialTheme { ConnectScreen() }
+private fun ConnectScreenPreview() = MaterialTheme(colorScheme = darkColorScheme()) { ConnectScreen() }
