@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -32,18 +34,20 @@ Connects to OBS (obs-websocket v5) and serves the app-facing WebSocket
 API at /ws. Settings are bonzai vars (see "activeirld var"), each with an
 environment variable that overrides it:
 
-    Listen       ACTIVEIRL_LISTEN   address to listen on   (127.0.0.1:8750)
+    Listen       ACTIVEIRL_LISTEN   where to listen        (private:8750)
     OBSWSAddr    ACTIVEIRL_OBS      obs-websocket URL      (ws://127.0.0.1:4455)
     OBSPassword  OBS_PASSWORD       obs-websocket password
     Token        ACTIVEIRL_TOKEN    bearer token (required)
 
-The daemon only connects out to loopback and only listens on loopback or
+"private:PORT" means every loopback and private address this machine has,
+found at startup and checked again while running. A single host:port is also
+accepted. The daemon only connects out to loopback and only listens on loopback or
 private home-network addresses; anything else is refused at startup.`,
 	Do: func(_ *bonzai.Cmd, _ ...string) error { return run() },
 }
 
 func run() error {
-	listen := vars.Fetch("ACTIVEIRL_LISTEN", "Listen", "127.0.0.1:8750")
+	listen := vars.Fetch("ACTIVEIRL_LISTEN", "Listen", "private:8750")
 	obsURL := vars.Fetch("ACTIVEIRL_OBS", "OBSWSAddr", "ws://127.0.0.1:4455")
 	token := vars.Fetch("ACTIVEIRL_TOKEN", "Token", "")
 	password := vars.Fetch("OBS_PASSWORD", "OBSPassword", "")
@@ -51,7 +55,7 @@ func run() error {
 	if token == "" {
 		return fmt.Errorf("no token: set ACTIVEIRL_TOKEN or the Token var")
 	}
-	if err := netguard.CheckListen(listen); err != nil {
+	if _, err := netguard.ResolveListen(listen); err != nil {
 		return err
 	}
 	if err := netguard.CheckDialURL(obsURL); err != nil {
@@ -80,8 +84,7 @@ func run() error {
 		}
 		serveConn(r.Context(), conn, o)
 	})
-	log.Printf("activeirld listening on %s", listen)
-	return http.ListenAndServe(listen, mux)
+	return listenAll(listen, mux)
 }
 
 func serveConn(ctx context.Context, conn *websocket.Conn, o *obs.Client) {
@@ -139,4 +142,69 @@ func handle(ctx context.Context, o *obs.Client, m protocol.Message) (json.RawMes
 		return o.Call(ctx, "GetStreamStatus", nil)
 	}
 	return nil, fmt.Errorf("unknown command: %s", m.Type)
+}
+
+// listenAll serves h on every address the listen setting resolves to. For
+// "private:PORT" the addresses are looked up again every 30 seconds, so a new
+// network address (a new DHCP lease, a different Wi-Fi) is picked up without a
+// restart. It only returns on a fatal error, or when an explicit address is
+// given and its listener ends.
+func listenAll(spec string, h http.Handler) error {
+	var mu sync.Mutex
+	active := map[string]bool{}
+
+	start := func() error {
+		addrs, err := netguard.ResolveListen(spec)
+		if err != nil {
+			return err
+		}
+		for _, a := range addrs {
+			mu.Lock()
+			already := active[a]
+			mu.Unlock()
+			if already {
+				continue
+			}
+			ln, err := net.Listen("tcp", a)
+			if err != nil {
+				log.Printf("activeirld: cannot listen on %s: %v", a, err)
+				continue
+			}
+			mu.Lock()
+			active[a] = true
+			mu.Unlock()
+			log.Printf("activeirld listening on %s", a)
+			go func() {
+				err := (&http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}).Serve(ln)
+				mu.Lock()
+				delete(active, a)
+				mu.Unlock()
+				log.Printf("activeirld stopped listening on %s: %v", a, err)
+			}()
+		}
+		return nil
+	}
+
+	if err := start(); err != nil {
+		return err
+	}
+	mu.Lock()
+	n := len(active)
+	mu.Unlock()
+	if n == 0 {
+		return fmt.Errorf("could not listen on any address for %q", spec)
+	}
+
+	for range time.Tick(30 * time.Second) {
+		if err := start(); err != nil {
+			log.Printf("activeirld: %v", err)
+		}
+		mu.Lock()
+		n := len(active)
+		mu.Unlock()
+		if n == 0 {
+			return fmt.Errorf("no listening address left for %q", spec)
+		}
+	}
+	return nil
 }
