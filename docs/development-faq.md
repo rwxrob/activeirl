@@ -115,6 +115,17 @@ If the daemon itself cannot restart OBS, the next step is a shell on the machine
 
 Built. Both programs write a daily log, so the answer is on disk and nobody has to paste terminal output. See [`docs/development.md`](development.md) for where the files are and what goes in them. The rule for agents is to read the log first, and the rule for code is that nothing secret is ever logged. A secret that has to be shown, such as the token from `activeirld setup token`, goes to the terminal only.
 
+### Will the daemon run as a system service?
+
+Required eventually, not built (issue 15). After a reboot the daemon must come back by itself on Windows, Linux and macOS. The design points to settle first:
+
+- **OBS needs a desktop.** OBS is a GUI program, so it only runs once someone is logged in. Recovery after a power cut means the machine logs in automatically, OBS starts, and the daemon can start and restart OBS inside that user session. A Windows service runs in a separate session and cannot do that on its own.
+- **It runs as the streamer, not as an administrator,** following the least-privilege rule. Administrator rights are needed once, to install it and to add the firewall rules.
+- **Settings and logs live in the user's state folder.** A service running as a different account would not find the token and password that `activeirld setup` saved, so the service has to run as the user who ran setup, or the location has to be explicit and shared.
+- **Each system has its own mechanism:** a service or a scheduled task at logon on Windows, a systemd unit on Linux, launchd on macOS. A service library would be a new dependency, which needs the owner's approval; without one, each is written by hand.
+
+Until then, start the daemon yourself in a terminal.
+
 ## Code
 
 ### Why one Go module with everything under `internal/`?
@@ -140,6 +151,7 @@ Decided. Branches are stored as paths, so `feat` and `feat/x` cannot coexist, an
 - Whether the daemon supervises SRT ingest or leaves it out of the first version.
 - Encryption on the home network.
 - Which devices to recommend for the second screen, and a setup checklist (issue 3).
+- Running the daemon as a system service on all three systems (issue 15).
 - Per-device credentials, signed commands, the command log and rate limits.
 - Event push, the preview, audio meters and restarting OBS from the app.
 - A fake OBS mode for testing without a live stream.
