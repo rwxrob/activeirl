@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rwxrob/activeirl/internal/logfile"
 	"github.com/rwxrob/activeirl/internal/netguard"
 	"github.com/rwxrob/activeirl/internal/obs"
 	"github.com/rwxrob/activeirl/internal/settings"
@@ -47,7 +48,8 @@ type store interface {
 // env holds everything setup touches, so tests can replace it.
 type env struct {
 	in       *bufio.Reader
-	out      io.Writer
+	out      io.Writer // normal output: terminal and log
+	secret   io.Writer // for showing a secret: the terminal only, never the log
 	store    store
 	where    string                              // settings file, for messages
 	password func(prompt string) (string, error) // hidden input
@@ -70,28 +72,29 @@ OBS WebSocket password (typed hidden, never shown or logged), tests it with a
 read-only request, makes a random token for your devices, and saves both in the
 settings file shared by activeirld and the activeirl command. The token is not
 printed. To see it for pairing a device, run "activeirld setup token".`,
-	Do: func(*bonzai.Cmd, ...string) error { return run(realEnv()) },
+	Do: logfile.Logged("setup", func(*bonzai.Cmd, ...string) error { return run(realEnv()) }),
 }
 
 var showTokenCmd = &bonzai.Cmd{
 	Name:   "token",
 	Short:  "show the token, to pair a device",
 	NoArgs: true,
-	Do:     func(*bonzai.Cmd, ...string) error { return showToken(realEnv()) },
+	Do:     logfile.Logged("setup token", func(*bonzai.Cmd, ...string) error { return showToken(realEnv()) }),
 }
 
 var newTokenCmd = &bonzai.Cmd{
 	Name:   "rotate",
 	Short:  "replace the token with a new one",
 	NoArgs: true,
-	Do:     func(*bonzai.Cmd, ...string) error { return newToken(realEnv()) },
+	Do:     logfile.Logged("setup rotate", func(*bonzai.Cmd, ...string) error { return newToken(realEnv()) }),
 }
 
 func realEnv() *env {
 	where, _ := settings.Path()
 	return &env{
 		in:       bufio.NewReader(os.Stdin),
-		out:      os.Stdout,
+		out:      logfile.Out,
+		secret:   os.Stdout,
 		store:    vars.Data,
 		where:    where,
 		password: readPassword,
@@ -274,7 +277,7 @@ func showToken(e *env) error {
 		e.say("Not shown.")
 		return nil
 	}
-	e.say("%s", tok)
+	fmt.Fprintln(e.secret, tok) // not e.say: that output is logged
 	return nil
 }
 

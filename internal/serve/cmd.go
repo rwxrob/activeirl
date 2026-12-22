@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/rwxrob/activeirl/internal/logfile"
 	"github.com/rwxrob/activeirl/internal/netguard"
 	"github.com/rwxrob/activeirl/internal/obs"
 	"github.com/rwxrob/activeirl/internal/protocol"
@@ -44,7 +45,7 @@ environment variable that overrides it:
 found at startup and checked again while running. A single host:port is also
 accepted. The daemon only connects out to loopback and only listens on loopback or
 private home-network addresses; anything else is refused at startup.`,
-	Do: func(_ *bonzai.Cmd, _ ...string) error { return run() },
+	Do: logfile.Logged("serve", func(_ *bonzai.Cmd, _ ...string) error { return run() }),
 }
 
 func run() error {
@@ -66,6 +67,9 @@ func run() error {
 	dialCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	o, err := obs.Dial(dialCtx, obsURL, password)
+	if err == nil {
+		log.Printf("connected to OBS at %s", obsURL)
+	}
 	if err != nil {
 		return fmt.Errorf("obs: %w", err)
 	}
@@ -76,6 +80,7 @@ func run() error {
 		got := r.Header.Get("Authorization")
 		want := "Bearer " + token
 		if subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			log.Printf("rejected connection from %s: missing or wrong token", r.RemoteAddr)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -83,12 +88,14 @@ func run() error {
 		if err != nil {
 			return
 		}
-		serveConn(r.Context(), conn, o)
+		log.Printf("client connected from %s", r.RemoteAddr)
+		serveConn(r.Context(), conn, o, r.RemoteAddr)
+		log.Printf("client %s disconnected", r.RemoteAddr)
 	})
 	return listenAll(listen, mux)
 }
 
-func serveConn(ctx context.Context, conn *websocket.Conn, o *obs.Client) {
+func serveConn(ctx context.Context, conn *websocket.Conn, o *obs.Client, remote string) {
 	defer conn.CloseNow()
 	for {
 		_, b, err := conn.Read(ctx)
@@ -103,10 +110,14 @@ func serveConn(ctx context.Context, conn *websocket.Conn, o *obs.Client) {
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		data, err := handle(cctx, o, m)
 		cancel()
+		// The log records what was asked and how it ended. No command today
+		// carries a secret in its data; if one ever does, leave its data out.
 		if err != nil {
 			reply.Error = err.Error()
+			log.Printf("%s: %s id=%s data=%s failed: %v", remote, m.Type, m.ID, short(m.Data), err)
 		} else {
 			reply.Data = data
+			log.Printf("%s: %s id=%s data=%s ok", remote, m.Type, m.ID, short(m.Data))
 		}
 		out, _ := json.Marshal(reply)
 		if conn.Write(ctx, websocket.MessageText, out) != nil {
@@ -208,4 +219,16 @@ func listenAll(spec string, h http.Handler) error {
 		}
 	}
 	return nil
+}
+
+// short returns raw as a one-line string of at most 120 characters, for logs.
+func short(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return "-"
+	}
+	s := string(raw)
+	if len(s) > 120 {
+		s = s[:120] + "..."
+	}
+	return s
 }

@@ -22,10 +22,11 @@ func testEnv(t *testing.T, srv *obstest.Server, st memStore, answers string, pas
 	out := &bytes.Buffer{}
 	i := 0
 	return &env{
-		in:    bufio.NewReader(strings.NewReader(answers)),
-		out:   out,
-		store: st,
-		where: "/tmp/settings",
+		in:     bufio.NewReader(strings.NewReader(answers)),
+		out:    out,
+		secret: &bytes.Buffer{},
+		store:  st,
+		where:  "/tmp/settings",
 		password: func(string) (string, error) {
 			if i >= len(passwords) {
 				return "", errors.New("asked for more passwords than the test gave")
@@ -158,22 +159,30 @@ func TestRefusesNonLoopbackOBS(t *testing.T) {
 	}
 }
 
+func shown(e *env) string { return e.secret.(*bytes.Buffer).String() }
+
 func TestShowToken(t *testing.T) {
 	st := memStore{keyToken: "secret-token"}
 	e, out := testEnv(t, nil, st, "n\n")
 	if err := showToken(e); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "secret-token") {
+	if strings.Contains(out.String(), "secret-token") || strings.Contains(shown(e), "secret-token") {
 		t.Error("token shown after the owner said the screen is not private")
 	}
+
 	e, out = testEnv(t, nil, st, "y\n")
 	if err := showToken(e); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "secret-token") {
-		t.Error("token not shown after confirmation")
+	if !strings.Contains(shown(e), "secret-token") {
+		t.Error("token not shown on the terminal after confirmation")
 	}
+	// out is what ends up in the log file, so the token must never be in it
+	if strings.Contains(out.String(), "secret-token") {
+		t.Error("the token leaked into the normal output, which is logged")
+	}
+
 	e, _ = testEnv(t, nil, memStore{}, "y\n")
 	if err := showToken(e); err == nil {
 		t.Error("want an error when there is no token")
@@ -182,18 +191,18 @@ func TestShowToken(t *testing.T) {
 
 func TestNewToken(t *testing.T) {
 	st := memStore{keyToken: "old"}
-	e, out := testEnv(t, nil, st, "n\n")
+	e, _ := testEnv(t, nil, st, "n\n")
 	if err := newToken(e); err != nil || st[keyToken] != "old" {
 		t.Fatalf("declined: err=%v token=%q", err, st[keyToken])
 	}
-	e, out = testEnv(t, nil, st, "y\n")
+	e, out := testEnv(t, nil, st, "y\n")
 	if err := newToken(e); err != nil {
 		t.Fatal(err)
 	}
 	if st[keyToken] == "old" || len(st[keyToken]) != 64 {
 		t.Errorf("token = %q", st[keyToken])
 	}
-	if strings.Contains(out.String(), st[keyToken]) {
+	if strings.Contains(out.String(), st[keyToken]) || strings.Contains(shown(e), st[keyToken]) {
 		t.Error("new token was displayed")
 	}
 }

@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/rwxrob/activeirl/internal/ctl"
+	"github.com/rwxrob/activeirl/internal/logfile"
 	_ "github.com/rwxrob/activeirl/internal/settings" // shared settings file
 	"github.com/rwxrob/bonzai"
 	"github.com/rwxrob/bonzai/cmds/help"
@@ -11,7 +12,7 @@ import (
 	"github.com/rwxrob/bonzai/vars"
 )
 
-func main() { Cmd.Exec() }
+func main() { logfile.Run("activeirl", func() { Cmd.Exec() }) }
 
 var Cmd = &bonzai.Cmd{
 	Name:  "activeirl",
