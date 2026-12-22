@@ -111,6 +111,10 @@ Planned. Nothing here is built, and the command is not in the protocol table yet
 
 If the daemon itself cannot restart OBS, the next step is a shell on the machine, and then the desktop. The rules say a problem that needs the desktop is a gap to close in the app.
 
+### How do I find out what happened?
+
+Built. Both programs write a daily log, so the answer is on disk and nobody has to paste terminal output. See [`docs/development.md`](development.md) for where the files are and what goes in them. The rule for agents is to read the log first, and the rule for code is that nothing secret is ever logged. A secret that has to be shown, such as the token from `activeirld setup token`, goes to the terminal only.
+
 ## Code
 
 ### Why one Go module with everything under `internal/`?

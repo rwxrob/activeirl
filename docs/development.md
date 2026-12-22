@@ -51,6 +51,15 @@ dev/studio android     # or open the project in Android Studio
 - **Generated files:** `.gradle`, `build` and `local.properties` are created by Gradle and Android Studio and never committed. The build needs either `local.properties` or the `ANDROID_HOME` variable, which the environment file sets.
 - **Resizing the emulator** is done by dragging its window. The emulator does not remember a size you drag it to.
 
+## Logs
+
+Both programs keep a log, so what happened is on disk and nobody has to paste terminal output. There is one file per program per day, named `activeirld-2026-12-22.log` or `activeirl-2026-12-22.log` after the local date, in `~/.local/state/activeirl/logs/`. Files older than 14 days are deleted, and only your user can read them.
+
+- **The daemon** logs where it listens, the connection to OBS, each client that connects or is turned away (never the token), and every command with its result.
+- **`activeirl`** logs each command it sends and how it ended, and **`activeirld setup`** logs its steps.
+- **Never in a log:** a token, a password or an `Authorization` header. Showing the token with `activeirld setup token` goes to the terminal only.
+- **To look:** `tail -f ~/.local/state/activeirl/logs/activeirld-$(date +%F).log`. When asking an agent for help, tell it to read the log.
+
 ## Where things are
 
 - [`README.md`](../README.md) has the overview of the pieces.

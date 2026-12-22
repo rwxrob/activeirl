@@ -7,10 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
+
 	"time"
 
 	"github.com/rwxrob/activeirl/internal/client"
+	"github.com/rwxrob/activeirl/internal/logfile"
 	"github.com/rwxrob/activeirl/internal/protocol"
 	"github.com/rwxrob/bonzai"
 	"github.com/rwxrob/bonzai/cmds/help"
@@ -25,6 +26,7 @@ func send(cmdType string, data any) error {
 	if token == "" {
 		return fmt.Errorf("no token: run \"activeirld setup\" first")
 	}
+	logfile.Logf("activeirl: sending %s to %s", cmdType, url)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	c, err := client.Dial(ctx, url, token)
@@ -41,11 +43,11 @@ func send(cmdType string, data any) error {
 	}
 	var pretty any
 	if json.Unmarshal(reply, &pretty) != nil {
-		fmt.Fprintln(os.Stdout, string(reply))
+		fmt.Fprintln(logfile.Out, string(reply))
 		return nil
 	}
 	out, _ := json.MarshalIndent(pretty, "", "  ")
-	fmt.Println(string(out))
+	fmt.Fprintln(logfile.Out, string(out))
 	return nil
 }
 
@@ -53,7 +55,7 @@ func send(cmdType string, data any) error {
 func simple(name, short, cmdType string) *bonzai.Cmd {
 	return &bonzai.Cmd{
 		Name: name, Short: short, NoArgs: true,
-		Do: func(*bonzai.Cmd, ...string) error { return send(cmdType, nil) },
+		Do: logfile.Logged("activeirl "+cmdType, func(*bonzai.Cmd, ...string) error { return send(cmdType, nil) }),
 	}
 }
 
@@ -68,9 +70,9 @@ var SceneCmd = &bonzai.Cmd{
 		simple("list", "list the scenes", protocol.CmdSceneList),
 		{
 			Name: "set", Short: "switch to the named scene", Usage: "<name>", NumArgs: 1,
-			Do: func(_ *bonzai.Cmd, args ...string) error {
+			Do: logfile.Logged("activeirl scene set", func(_ *bonzai.Cmd, args ...string) error {
 				return send(protocol.CmdSceneSet, protocol.SceneSetRequest{Name: args[0]})
-			},
+			}),
 		},
 	},
 }
@@ -91,7 +93,7 @@ var RecordCmd = startStop("record", "start or stop recording", protocol.CmdRecor
 
 var MuteCmd = &bonzai.Cmd{
 	Name: "mute", Short: "mute or unmute an input", Usage: "<input> on|off", NumArgs: 2,
-	Do: func(_ *bonzai.Cmd, args ...string) error {
+	Do: logfile.Logged("activeirl mute", func(_ *bonzai.Cmd, args ...string) error {
 		switch args[1] {
 		case "on":
 			return send(protocol.CmdInputMute, protocol.InputMuteRequest{Input: args[0], Muted: true})
@@ -99,5 +101,5 @@ var MuteCmd = &bonzai.Cmd{
 			return send(protocol.CmdInputMute, protocol.InputMuteRequest{Input: args[0], Muted: false})
 		}
 		return fmt.Errorf("second argument must be on or off")
-	},
+	}),
 }

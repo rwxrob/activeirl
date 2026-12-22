@@ -102,3 +102,10 @@ Reaching the machine:
 - Keep third-party dependencies to a minimum, since the daemon is privileged. Adding a new one needs the owner's approval, and each must be worth its own dependencies, which count too.
 - The OBS client stays hand-written in `internal/obs`. Do not adopt goobs or any other OBS library.
 - Today the direct dependencies are `coder/websocket` and bonzai.
+
+## Rule: Logs
+
+- Both programs write a daily log: one file per program per day, named `<program>-YYYY-MM-DD.log` with the local date, in the `logs` folder next to the shared settings (on Linux and WSL, `~/.local/state/activeirl/logs/`). Files older than 14 days are deleted. See [`docs/development.md`](docs/development.md).
+- When something goes wrong, read the log first. Do not ask the owner to paste terminal output that is already on disk.
+- New code that does something worth knowing about logs it: `log.Printf` writes to the terminal and the file, `logfile.Logf` to the file only, and normal command output goes through `logfile.Out`. Wrap a command's `Do` with `logfile.Logged` so its start and its result are recorded.
+- Never log a secret: no token, password, `Authorization` header or private key. A secret that must be shown goes to the terminal only, never through `logfile.Out` or `log`. `var set` is not wrapped on purpose, because its arguments can be secrets.
