@@ -126,7 +126,19 @@ Required eventually, not built (issue 15). After a reboot the daemon must come b
 
 Until then, start the daemon yourself in a terminal.
 
+### What happens when the power goes out?
+
+Required eventually, not built (issue 17). The goal is that a power cut ends with OBS and the machine shut down cleanly, so recordings are finalized and OBS does not show its "OBS crashed" window, which blocks it from starting again when the power returns.
+
+- **The signal** comes from the UPS, read locally: Network UPS Tools or apcupsd, which each run a local server, or the operating system's own battery status. The daemon only connects to loopback, so a UPS on another machine needs a separate unprivileged process to relay it.
+- **The sequence** (proposed): a warning in the app, then stop the stream, stop recording so the file is finalized, close OBS cleanly and shut the system down, triggered by a set time on battery or by a low battery signal. Which steps are automatic is open.
+- **Closing OBS cleanly** probably has to go through the operating system, because obs-websocket has no request to quit OBS, as far as I know. Whether OBS then exits without any prompt is unverified.
+- **The crash window has a second fix.** OBS asks about an unclean exit on the next start, and a launch option, probably `--disable-shutdown-check`, should skip that. It would also help after an unplanned power loss where no signal ever came. This is unverified for the installed OBS version, and the rules already say starting OBS must not stop at a prompt.
+- **When the power returns,** the machine must turn itself on (a firmware setting), log in automatically, and start the daemon, which starts OBS. The stream does not go live again by itself.
+
 ## Code
+
+### Why one Go module
 
 ### Why one Go module with everything under `internal/`?
 
@@ -152,6 +164,7 @@ Decided. Branches are stored as paths, so `feat` and `feat/x` cannot coexist, an
 - Encryption on the home network.
 - Which devices to recommend for the second screen, and a setup checklist (issue 3).
 - Running the daemon as a system service on all three systems (issue 15).
+- Shutting down cleanly on a UPS signal, and starting OBS without the crash prompt (issue 17).
 - Per-device credentials, signed commands, the command log and rate limits.
 - Event push, the preview, audio meters and restarting OBS from the app.
 - A fake OBS mode for testing without a live stream.
